@@ -26,7 +26,7 @@ export default async function RecoveryPhonePage() {
         {lastFour
           ? <p className="notice success">The mobile number ending in {lastFour} is verified.</p>
           : channels.sms
-            ? <RecoveryForm />
+            ? <RecoveryForm initialPhone={account?.phone} />
             : <p className="notice">SMS verification is currently unavailable.</p>}
       </div>
       <Link className="text-link" href="/my-bookings">Back to my bookings</Link>

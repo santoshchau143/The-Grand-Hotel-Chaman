@@ -5,7 +5,7 @@ import { useState } from "react";
 import PasswordField from "./PasswordField";
 import { requestJSON, useHydrated } from "@/lib/client";
 
-export default function RecoveryForm() {
+export default function RecoveryForm({ initialPhone }) {
   const ready = useHydrated();
   const [requestId, setRequestId] = useState("");
   const [busy, setBusy] = useState(false);
@@ -43,7 +43,7 @@ export default function RecoveryForm() {
       <p className="notice" role="status">Enter the code sent to your mobile number.</p>
       <label>One-time code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required /></label>
     </> : <>
-      <label>Indian mobile number<input name="phone" type="tel" autoComplete="tel" maxLength={22} placeholder="10-digit mobile number" required /></label>
+      <label>Phone number<input name="phone" type="tel" autoComplete="tel" maxLength={22} defaultValue={initialPhone} placeholder="10-digit phone number" required /></label>
       <PasswordField label="Current password" />
     </>}
     {error && <p className="notice error" role="alert">{error}</p>}

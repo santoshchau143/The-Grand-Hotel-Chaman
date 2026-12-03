@@ -27,7 +27,7 @@ export default function GuestForm({ register, destination }) {
     {register && <label>Full name<input name="name" autoComplete="name" maxLength={100} required /></label>}
     {register ? <>
       <label>Email address<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-      <label>Indian mobile number<input name="phone" type="tel" autoComplete="tel" maxLength={22} placeholder="10-digit mobile number" required /></label>
+      <label>Phone number<input name="phone" type="tel" autoComplete="tel" maxLength={22} placeholder="10-digit phone number" required /></label>
     </> : <label>Email or mobile number<input name="identifier" autoComplete="username" autoCapitalize="none" maxLength={254} required /></label>}
     <PasswordField autoComplete={register ? "new-password" : "current-password"} newPassword={register} hint={register} />
     {register && <PasswordField label="Confirm password" name="confirmPassword" autoComplete="new-password" newPassword />}

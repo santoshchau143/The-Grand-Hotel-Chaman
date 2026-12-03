@@ -3,9 +3,11 @@ import Booking from "../models/Booking.js";
 import Room from "../models/Room.js";
 import Payment from "../models/Payment.js";
 import Enquiry from "../models/Enquiry.js";
+import Guest from "../models/Guest.js";
 import { adminSession } from "./auth.js";
 import { connectDB } from "./mongodb.js";
-import { blockingBookings } from "./rooms.js";
+import { bookedRoomIds } from "./rooms.js";
+import { hotelToday } from "./hotel.js";
 
 const pageSize = 30;
 
@@ -36,7 +38,7 @@ export async function dashboardData() {
 
 export async function staffList(name, pageValue) {
   await staffData();
-  const models = { rooms: Room, bookings: Booking, payments: Payment, enquiries: Enquiry };
+  const models = { rooms: Room, bookings: Booking, payments: Payment, enquiries: Enquiry, users: Guest };
   const model = models[name];
   const total = await model.countDocuments();
   const last = Math.max(1, Math.ceil(total / pageSize));
@@ -45,9 +47,10 @@ export async function staffList(name, pageValue) {
   let query = model.find().sort(name === "rooms" ? { number: 1 } : { createdAt: -1, _id: -1 })
     .skip((page - 1) * pageSize).limit(pageSize);
   if (name === "payments") query = query.populate("booking", "name status method");
+  if (name === "users") query = query.select("name email phone createdAt");
   const rows = await query.lean();
   if (name !== "rooms" || !rows.length) return { rows, page, last };
-  const booked = await Booking.distinct("room", { room: { $in: rows.map(({ _id }) => _id) }, ...blockingBookings() });
+  const booked = await bookedRoomIds({ checkIn: hotelToday() }, rows.map(({ _id }) => _id));
   const bookedIds = new Set(booked.map(String));
   return { rows: rows.map((room) => ({ ...room, booked: bookedIds.has(String(room._id)) })), page, last };
 }

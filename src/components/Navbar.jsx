@@ -11,7 +11,7 @@ const links = [["/", "Home"], ["/rooms", "Rooms"], ["/services", "Services"], ["
 export default function Navbar({ signedIn }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const account = signedIn ? [["/my-bookings", "My bookings"], ["/profile", "Profile"]] : [["/login", "Sign in"]];
+  const account = signedIn ? [["/my-bookings", "My bookings"], ["/profile", "Profile"]] : [["/login", "Guest sign-in"]];
   return (
     <header className="site-header">
       <a className="skip-link" href="#main-content">Skip to content</a>

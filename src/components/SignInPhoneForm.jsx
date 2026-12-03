@@ -28,7 +28,7 @@ export default function SignInPhoneForm({ initialPhone, endpoint }) {
   }
 
   return <form className="form-stack" method="post" onSubmit={submit}>
-    <label>Indian mobile number<input name="phone" type="tel" autoComplete="tel" maxLength={22} value={number} onChange={(event) => setNumber(event.target.value)} required /></label>
+    <label>Phone number<input name="phone" type="tel" autoComplete="tel" maxLength={22} value={number} onChange={(event) => setNumber(event.target.value)} required /></label>
     <PasswordField label="Current password" />
     {message && <p className={"notice " + (message.error ? "error" : "success")} role={message.error ? "alert" : "status"}>{message.text}</p>}
     <button className="button button-dark form-button" disabled={!ready || busy}>{busy ? "Saving…" : "Save sign-in number"}</button>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { cookieOptions } from "@/lib/auth";
 import { api, json } from "@/lib/http";
-import { passwordResetGrantSeconds, requestPasswordReset, resetGuestPassword, verifyPasswordResetCode } from "@/lib/guest-recovery";
+import { passwordResetGrantSeconds, requestPasswordReset, resetGuestPassword, resetWithGuestRecoveryCode, verifyPasswordResetCode } from "@/lib/guest-recovery";
 
 export const POST = api(async (request) => requestPasswordReset(await json(request)));
 
@@ -16,7 +16,9 @@ export const PATCH = api(async (request) => {
 });
 
 export const PUT = api(async (request) => {
-  await resetGuestPassword(await json(request), request.cookies.get(resetCookie)?.value);
+  const input = await json(request);
+  if (input.channel === "backup") await resetWithGuestRecoveryCode(input);
+  else await resetGuestPassword(input, request.cookies.get(resetCookie)?.value);
   const response = NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
   response.cookies.set(resetCookie, "", { ...resetOptions, maxAge: 0 });
   return response;

@@ -58,7 +58,7 @@ export function field(value, label, limit, required = true) {
 
 export function phone(value) {
   const number = normalizeIndianMobile(typeof value === "string" ? value.trim() : value);
-  if (!number) throw new RequestError("Enter a valid Indian mobile number.");
+  if (!number) throw new RequestError("Enter a valid phone number.");
   return number;
 }
 

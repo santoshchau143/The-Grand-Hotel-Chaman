@@ -15,6 +15,8 @@ export const services = [
 ];
 
 export const roomTypes = ["AC Room", "Non-AC Room"];
+export const maxRoomsPerBooking = 5;
+export const maxGuestsPerRoom = 20;
 export const photos = { "AC Room": "/images/room-ac.jpg", "Non-AC Room": "/images/bed.jpg" };
 export const paymentNames = { upi: "UPI", netbanking: "Net Banking", counter: "Pay at Counter" };
 export const nightMs = 86_400_000;

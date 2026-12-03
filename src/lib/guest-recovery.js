@@ -47,6 +47,23 @@ function versionFilter(version) {
   return version ? { sessionVersion: version } : { sessionVersion: { $in: [0, null] } };
 }
 
+function backupCodeDigest(email, code) {
+  return recoveryDigest("guest-backup-code:" + email + ":" + code);
+}
+
+export async function createGuestRecoveryCodes(guest, input) {
+  const account = await authenticateAccount(Guest, { _id: guest.id }, loginPassword(input.password));
+  if ((account.sessionVersion ?? 0) !== guest.version) throw new RequestError("Sign in again to continue.", 401);
+  const codes = Array.from({ length: 8 }, () => randomBytes(16).toString("hex").toUpperCase());
+  const recoveryCodeDigests = codes.map((code) => backupCodeDigest(account.email, code));
+  const result = await Guest.updateOne(
+    { _id: guest.id, ...versionFilter(guest.version) },
+    { $set: { recoveryCodeDigests } },
+  );
+  if (!result.matchedCount) throw new RequestError("Sign in again to continue.", 401);
+  return { codes: codes.map((code) => code.match(/.{8}/g).join("-")) };
+}
+
 async function reserveCode(account, purpose, requestId, destinationPhone) {
   const previous = account[purpose];
   const now = Date.now();
@@ -104,7 +121,8 @@ async function claimCode(input, purpose, owner = {}) {
 
 export async function requestPasswordReset(input) {
   const identifier = field(input.identifier, "email or mobile number", 254);
-  const channel = identifier.includes("@") ? "email" : "sms";
+  const channel = input.channel ?? (identifier.includes("@") ? "email" : "sms");
+  if (channel !== "email" && channel !== "sms") throw new RequestError("Choose SMS or email to receive a code.");
   const contact = channel === "email" ? emailField(identifier) : "+91" + phone(identifier);
   if (!recoveryChannels()[channel]) throw new RequestError("This delivery method is currently unavailable.", 503);
   const requestId = randomBytes(24).toString("hex");
@@ -161,11 +179,35 @@ export async function resetGuestPassword(input, grant) {
   const passwordHash = await bcrypt.hash(password, 12);
   const result = await Guest.updateOne(
     { ...filter, "passwordReset.grantExpiresAt": { $gt: new Date() } },
-    {
-      $set: { passwordHash, failedAttempts: 0 },
-      $inc: { sessionVersion: 1 },
-      $unset: { passwordReset: "", phoneVerification: "", attemptWindow: "" },
-    },
+    passwordResetUpdate(passwordHash),
+  );
+  if (!result.modifiedCount) throw invalid;
+}
+
+function passwordResetUpdate(passwordHash) {
+  return {
+    $set: { passwordHash, failedAttempts: 0 },
+    $inc: { sessionVersion: 1 },
+    $unset: { passwordReset: "", phoneVerification: "", attemptWindow: "" },
+  };
+}
+
+export async function resetWithGuestRecoveryCode(input) {
+  const email = emailField(input.identifier);
+  const code = field(input.backupCode, "backup code", 64).replace(/[\s-]/g, "").toUpperCase();
+  const invalid = new RequestError("The email address or backup code is invalid.");
+  if (!/^[A-F0-9]{32}$/.test(code)) throw invalid;
+  const password = newGuestPassword(input);
+  const digest = backupCodeDigest(email, code);
+  await connectDB();
+  const filter = { email, recoveryCodeDigests: digest };
+  const account = await Guest.findOne(filter).select("sessionVersion").lean();
+  if (!account) throw invalid;
+
+  const passwordHash = await bcrypt.hash(password, 12);
+  const result = await Guest.updateOne(
+    { ...filter, _id: account._id, ...versionFilter(account.sessionVersion) },
+    { ...passwordResetUpdate(passwordHash), $pull: { recoveryCodeDigests: digest } },
   );
   if (!result.modifiedCount) throw invalid;
 }

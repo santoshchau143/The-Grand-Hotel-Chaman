@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
 import Booking from "../models/Booking.js";
 import { connectDB, transaction } from "./mongodb.js";
-import { bookingStatus, receiptPath, syncPayment } from "./bookings.js";
+import { bookingStatus, receiptPath, settlePayment, syncPayment } from "./bookings.js";
 import { RequestError } from "./http.js";
 
 export function razorpayReady() {
@@ -88,4 +88,20 @@ export async function bookingForOrder(orderId, guestAccount) {
   const booking = await Booking.findOne({ orderId, guestAccount });
   if (!booking) throw new RequestError("Payment order not found.", 404);
   return booking;
+}
+
+export async function verifyBookingPayment(bookingId) {
+  await connectDB();
+  const booking = await Booking.findById(bookingId).lean();
+  if (!booking) throw new RequestError("Booking not found.", 404);
+  if (booking.method === "counter" || !booking.orderId) {
+    throw new RequestError("This booking has no Razorpay order.", 409);
+  }
+  if (booking.paymentId) return booking;
+  const { items } = await getRazorpay().orders.fetchPayments(booking.orderId);
+  const captured = items.find((payment) => payment.order_id === booking.orderId && payment.status === "captured");
+  if (!captured) throw new RequestError("Razorpay has no captured payment for this order yet.", 409);
+  const settled = await settlePayment(captured);
+  if (!settled) throw new RequestError("Payment order not found.", 404);
+  return settled;
 }

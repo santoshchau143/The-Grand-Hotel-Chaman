@@ -5,6 +5,7 @@ import RoomList from "@/components/RoomList";
 import Services from "@/components/Services";
 import { hotel } from "@/lib/hotel";
 import { razorpayReady } from "@/lib/razorpay";
+import { currentGuest } from "@/lib/guests";
 
 export const dynamic = "force-dynamic";
 
@@ -14,13 +15,22 @@ const details = [
   [Clock, "24-hour reception", "Call us any time"],
 ];
 
-export default function Home() {
+export default async function Home() {
+  const guest = await currentGuest();
   const payment = razorpayReady()
     ? [Wallet, "Flexible payment", "Pay online or at reception"]
     : [Wallet, "Pay at Counter", "Pay directly at reception"];
   return (
     <>
       <Hero />
+      {guest && <section className="shell guest-home" aria-label="Guest services">
+        <div className="actions">
+          <Link href="/booking" className="button button-dark">Book a room</Link>
+          <Link href="/contact#enquiry" className="button button-outline">Enquire about a service</Link>
+          <Link href="/my-bookings" className="button button-outline">Booking history</Link>
+          <form action="/api/guest/logout" method="post"><button className="button button-outline">Sign out</button></form>
+        </div>
+      </section>}
       <div className="hotel-details"><div className="shell detail-grid">
         {[...details, payment].map(([Icon, title, caption]) => <div key={title} className="hotel-detail">
           <Icon size={24} strokeWidth={1.6} /><div><strong>{title}</strong><small>{caption}</small></div>

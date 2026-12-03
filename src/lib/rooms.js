@@ -4,9 +4,11 @@ import { connectDB } from "./mongodb.js";
 import { photos, roomTypes } from "./hotel.js";
 import { field, integer, RequestError } from "./http.js";
 
-export function blockingBookings(now = new Date()) {
+export function blockingBookings({ checkIn, checkOut } = {}, now = new Date()) {
   return {
     releasedAt: null,
+    ...(checkIn && { checkOut: { $gt: checkIn } }),
+    ...(checkOut && { checkIn: { $lt: checkOut } }),
     $or: [
       { status: "Confirmed" },
       { status: "Pending", method: "counter" },
@@ -15,11 +17,26 @@ export function blockingBookings(now = new Date()) {
   };
 }
 
-export async function publicRooms({ guests, availableOnly = false } = {}) {
+export function bookingRoomFilter(ids) {
+  return { $or: [{ room: { $in: ids } }, { "rooms.room": { $in: ids } }] };
+}
+
+export async function bookedRoomIds(stay, ids) {
+  const filters = blockingBookings(stay);
+  const rows = await Booking.aggregate([
+    { $match: ids ? { $and: [filters, bookingRoomFilter(ids)] } : filters },
+    { $project: { roomIds: { $setUnion: [["$room"], { $ifNull: ["$rooms.room", []] }] } } },
+    { $unwind: "$roomIds" },
+    { $group: { _id: "$roomIds" } },
+  ]);
+  return rows.map(({ _id }) => _id);
+}
+
+export async function publicRooms({ guests, stay, availableOnly = false } = {}) {
   if (!process.env.MONGODB_URI) return [];
   await connectDB();
   const filter = { active: true };
-  if (availableOnly) filter._id = { $nin: await Booking.distinct("room", blockingBookings()) };
+  if (availableOnly) filter._id = { $nin: await bookedRoomIds(stay) };
   if (guests) filter.capacity = { $gte: guests };
   return Room.find(filter).select("number type price capacity image active demo").sort({ price: 1, number: 1 }).lean();
 }

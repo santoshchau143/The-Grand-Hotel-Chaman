@@ -44,7 +44,7 @@ try {
         upsert: true,
       },
     })));
-    console.log("Sample inventory is ready. Sample rooms accept counter requests only.");
+    console.log("Sample inventory is ready. Sample rooms accept Pay at Counter only.");
   }
 } finally {
   await mongoose.disconnect();

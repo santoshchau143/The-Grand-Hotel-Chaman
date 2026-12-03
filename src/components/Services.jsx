@@ -14,7 +14,7 @@ export default function Services({ full = false }) {
           <Icon size={27} strokeWidth={1.5} />
           <h2>{item.name}</h2>
           <p>{item.description}</p>
-          <Link className="text-link" href={index ? "/contact?event=" + encodeURIComponent(item.name) + "#enquiry" : "/contact"}>
+          <Link className="text-link" href={"/contact?event=" + encodeURIComponent(item.name) + "#enquiry"}>
             {index ? "Enquire about this event" : "Contact the restaurant"}
           </Link>
         </article>;

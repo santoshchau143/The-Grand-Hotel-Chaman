@@ -23,6 +23,7 @@ const schema = new mongoose.Schema({
   sessionVersion: { type: Number, default: 0 },
   recoveryPhone: String,
   recoveryPhoneClaim: { type: String, unique: true, sparse: true, select: false },
+  recoveryCodeDigests: { type: [String], default: undefined, select: false },
   passwordReset: { type: challenge, select: false },
   phoneVerification: { type: challenge, select: false },
 }, { timestamps: true });

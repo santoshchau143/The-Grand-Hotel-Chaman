@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BedDouble, CalendarDays, LayoutDashboard, Mail, UserRound, Wallet } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, Mail, UserRound, Users, Wallet } from "lucide-react";
 
 const items = [
   ["dashboard", "Overview", LayoutDashboard],
@@ -10,6 +10,7 @@ const items = [
   ["bookings", "Bookings", CalendarDays],
   ["payments", "Payments", Wallet],
   ["enquiries", "Enquiries", Mail],
+  ["users", "Registered guests", Users],
   ["account", "Account", UserRound],
 ];
 
