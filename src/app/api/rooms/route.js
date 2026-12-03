@@ -7,10 +7,9 @@ import { stayDates } from "@/lib/dates";
 
 export const GET = api(async (request) => {
   const query = request.nextUrl.searchParams;
-  const requestedDates = query.has("checkIn") || query.has("checkOut");
-  const stay = requestedDates ? stayDates(Object.fromEntries(query)) : undefined;
+  if (query.has("checkIn") || query.has("checkOut")) stayDates(Object.fromEntries(query));
   const guests = query.has("guests") ? integer(Number(query.get("guests")), "number of guests", 1, 20) : undefined;
-  return { rooms: await publicRooms(stay, guests) };
+  return { rooms: await publicRooms({ guests, availableOnly: true }) };
 });
 
 export const POST = api(async (request) => {

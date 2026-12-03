@@ -37,7 +37,7 @@ export default async function ReceiptPage({ searchParams }) {
       <div className="form-heading"><Icon size={24} /><h2>{receipt.status === "Pending" ? "Booking pending" : "Booking " + receipt.status.toLowerCase()}</h2></div>
       <p>{description(receipt)}</p>
       <dl className="summary-lines">
-        <div><dt>Room</dt><dd>{receipt.roomType}</dd></div>
+        <div><dt>Room</dt><dd>{receipt.roomNumber && <>{receipt.roomNumber} · </>}{receipt.roomType}</dd></div>
         <div><dt>Check-in</dt><dd>{datesLabel(receipt.checkIn)}</dd></div>
         <div><dt>Check-out</dt><dd>{datesLabel(receipt.checkOut)}</dd></div>
         <div><dt>Guests</dt><dd>{receipt.guests}</dd></div>

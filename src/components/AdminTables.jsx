@@ -26,9 +26,9 @@ export function BookingsTable({ bookings, editable = false }) {
         <td><strong>{reference(booking)}</strong><small>{booking.roomType} · {booking.roomNumber}</small></td>
         <td>{booking.name}<small><a className="text-link" href={"tel:+91" + booking.phone}>{booking.phone}</a></small>{booking.notes && <small>{booking.notes}</small>}</td>
         <td>{datesLabel(booking.checkIn)}<small>to {datesLabel(booking.checkOut)} · {booking.guests} guest{booking.guests === 1 ? "" : "s"}</small></td>
-        <td><Status>{status}</Status></td>
+        <td><Status>{status}</Status>{booking.releasedAt && <small>Room released</small>}</td>
         <td>{rupees(booking.amount)}<small>{paymentNames[booking.method]} · {booking.paymentStatus}</small></td>
-        {editable && <td><BookingActions id={String(booking._id)} status={status} method={booking.method} paymentStatus={booking.paymentStatus} /></td>}
+        {editable && <td><BookingActions id={String(booking._id)} status={status} method={booking.method} paymentStatus={booking.paymentStatus} released={Boolean(booking.releasedAt)} /></td>}
       </tr>;
     })}</tbody>
   </table></div>;

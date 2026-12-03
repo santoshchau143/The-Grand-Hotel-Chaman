@@ -4,24 +4,24 @@ import { connectDB } from "./mongodb.js";
 import { photos, roomTypes } from "./hotel.js";
 import { field, integer, RequestError } from "./http.js";
 
-export function blockingStay({ checkIn, checkOut }, now = new Date()) {
+export function blockingBookings(now = new Date()) {
   return {
-    checkIn: { $lt: checkOut },
-    checkOut: { $gt: checkIn },
+    releasedAt: null,
     $or: [
       { status: "Confirmed" },
+      { status: "Pending", method: "counter" },
       { status: "Pending", holdUntil: { $gt: now } },
     ],
   };
 }
 
-export async function publicRooms(stay, guests) {
+export async function publicRooms({ guests, availableOnly = false } = {}) {
   if (!process.env.MONGODB_URI) return [];
   await connectDB();
-  const blocked = stay ? await Booking.distinct("room", blockingStay(stay)) : [];
-  const filter = { active: true, _id: { $nin: blocked } };
+  const filter = { active: true };
+  if (availableOnly) filter._id = { $nin: await Booking.distinct("room", blockingBookings()) };
   if (guests) filter.capacity = { $gte: guests };
-  return Room.find(filter).select("-number -createdAt -updatedAt -__v").sort({ price: 1 }).lean();
+  return Room.find(filter).select("number type price capacity image active demo").sort({ price: 1, number: 1 }).lean();
 }
 
 export function roomFields(input) {

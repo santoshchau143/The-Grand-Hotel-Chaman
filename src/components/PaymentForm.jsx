@@ -151,7 +151,7 @@ export default function PaymentForm({ onlineAvailable, guestId }) {
     </form>
     <aside className="panel stay-summary"><h2>Booking summary</h2>
       <dl className="summary-lines">
-        <div><dt>Room</dt><dd>{draft.room.type}</dd></div>
+        <div><dt>Room</dt><dd>{draft.room.number && <>{draft.room.number} · </>}{draft.room.type}</dd></div>
         <div><dt>Check-in</dt><dd>{datesLabel(draft.checkIn)}</dd></div>
         <div><dt>Check-out</dt><dd>{datesLabel(draft.checkOut)}</dd></div>
         <div><dt>Guests</dt><dd>{draft.guests}</dd></div>

@@ -3,7 +3,7 @@ import Room from "../models/Room.js";
 import Booking from "../models/Booking.js";
 import Payment from "../models/Payment.js";
 import { connectDB, transaction } from "./mongodb.js";
-import { blockingStay } from "./rooms.js";
+import { blockingBookings } from "./rooms.js";
 import { stayDates } from "./dates.js";
 import { field, integer, objectId, phone, RequestError } from "./http.js";
 import { hotelToday, nightMs } from "./hotel.js";
@@ -19,7 +19,7 @@ async function lockRoom(roomId, session, activeOnly = true) {
 
 async function hasConflict(booking, session) {
   return Boolean(await Booking.exists({
-    _id: { $ne: booking._id }, room: booking.room, ...blockingStay(booking),
+    _id: { $ne: booking._id }, room: booking.room, ...blockingBookings(),
   }).session(session));
 }
 
@@ -75,7 +75,7 @@ export async function createBooking(input, method, guestAccount) {
         roomNumber: room.number, roomType: room.type, price: room.price, amount: room.price * nights,
         ...(method !== "counter" && { holdUntil: new Date(Date.now() + holdMinutes * 60_000) }),
       });
-      if (await hasConflict(booking, session)) throw new RequestError("That room is no longer available for these dates.", 409);
+      if (await hasConflict(booking, session)) throw new RequestError("That room has already been booked. Choose another room.", 409);
       await booking.save({ session });
       await syncPayment(booking, session);
       return booking;
@@ -119,14 +119,14 @@ export function receiptDetails(booking) {
   return {
     reference: reference(booking), status: bookingStatus(booking),
     paymentStatus: booking.paymentStatus, method: booking.method,
-    amount: booking.amount, price: booking.price, roomType: booking.roomType, guests: booking.guests,
+    amount: booking.amount, price: booking.price, roomType: booking.roomType, roomNumber: booking.roomNumber, guests: booking.guests,
     checkIn: booking.checkIn, checkOut: booking.checkOut,
     nights: (Date.parse(booking.checkOut) - Date.parse(booking.checkIn)) / nightMs,
   };
 }
 
 export async function adminBooking(id, action) {
-  if (!["confirm", "cancel", "paid", "refunded"].includes(action)) throw new RequestError("Invalid booking action.");
+  if (!["confirm", "cancel", "release", "paid", "refunded"].includes(action)) throw new RequestError("Invalid booking action.");
   return transaction(async (session) => {
     const booking = await Booking.findById(id).session(session);
     if (!booking) throw new RequestError("Booking not found.", 404);
@@ -144,6 +144,12 @@ export async function adminBooking(id, action) {
       booking.status = "Cancelled";
       booking.holdUntil = undefined;
       if (booking.paymentStatus === "Paid") booking.paymentStatus = "Refund required";
+    }
+    if (action === "release") {
+      if (booking.releasedAt) return booking;
+      if (booking.status !== "Confirmed") throw new RequestError("Only a confirmed booking can be released.", 409);
+      await lockRoom(booking.room, session, false);
+      booking.releasedAt = new Date();
     }
     if (action === "paid") {
       if (booking.method !== "counter" || booking.status !== "Confirmed" || booking.paymentStatus !== "Unpaid") {

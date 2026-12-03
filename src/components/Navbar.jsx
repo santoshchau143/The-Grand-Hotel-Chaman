@@ -23,6 +23,7 @@ export default function Navbar({ signedIn }) {
               {label}
             </Link>
           ))}
+          <Link href="/admin/login" onClick={() => setOpen(false)} className="button button-light nav-admin">Admin Login</Link>
         </nav>
         <Link href="/booking" onClick={() => setOpen(false)} className="button button-gold nav-book" aria-label="Book your stay">
           <CalendarDays size={18} /><span>Book<span className="nav-book-extra"> your stay</span></span>

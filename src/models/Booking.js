@@ -20,6 +20,7 @@ const schema = new mongoose.Schema({
   status: { type: String, enum: ["Pending", "Confirmed", "Cancelled"], default: "Pending" },
   paymentStatus: { type: String, enum: ["Unpaid", "Paid", "Failed", "Refund required", "Refunded"], default: "Unpaid" },
   holdUntil: Date,
+  releasedAt: Date,
   orderId: { type: String, unique: true, sparse: true },
   orderClaim: Date,
   orderClaimId: String,

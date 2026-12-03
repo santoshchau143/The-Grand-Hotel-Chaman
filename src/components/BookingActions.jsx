@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { requestJSON } from "@/lib/client";
 
-export default function BookingActions({ id, status, method, paymentStatus, paymentOnly = false }) {
+export default function BookingActions({ id, status, method, paymentStatus, released, paymentOnly = false }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState("");
@@ -12,11 +12,13 @@ export default function BookingActions({ id, status, method, paymentStatus, paym
   const choices = [];
   if (!paymentOnly && method === "counter" && status === "Pending") choices.push(["confirm", "Confirm"]);
   if (method === "counter" && status === "Confirmed" && paymentStatus === "Unpaid") choices.push(["paid", "Mark paid"]);
+  if (!paymentOnly && status === "Confirmed" && !released) choices.push(["release", "Mark room not booked"]);
   if (!paymentOnly && ["Pending", "Confirmed"].includes(status)) choices.push(["cancel", "Cancel booking"]);
   if (paymentStatus === "Refund required") choices.push(["refunded", "Record completed refund"]);
 
   async function update(action) {
     if (action === "cancel" && !window.confirm("Cancel this booking?")) return;
+    if (action === "release" && !window.confirm("Release this room so guests can book it again?")) return;
     if (action === "refunded" && !window.confirm("Has the guest already received the refund?")) return;
     setBusy(action);
     setError("");

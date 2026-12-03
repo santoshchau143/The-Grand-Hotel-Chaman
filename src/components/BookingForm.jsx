@@ -6,6 +6,12 @@ import { BedDouble, CalendarDays, Users } from "lucide-react";
 import { hotelToday, nextDay, nightMs, roomTypes, rupees } from "@/lib/hotel";
 import { bookingDraft, requestJSON, useHydrated } from "@/lib/client";
 
+function roomChoiceLabel({ number, type, demo }) {
+  if (type !== "AC Room") return `Room ${number} · ${type}`;
+  const demoNumber = demo && /^DEMO-AC(?:-(\d+))?$/.exec(number);
+  return `AC Room ${demoNumber ? demoNumber[1] ?? "01" : number}`;
+}
+
 export default function BookingForm({ initialType, guest }) {
   const router = useRouter();
   const ready = useHydrated();
@@ -79,16 +85,16 @@ export default function BookingForm({ initialType, guest }) {
             <label>Number of guests<input type="number" min="1" max="20" required value={guests} onChange={(e) => update(setGuests, e.target.value === "" ? "" : Number(e.target.value))} /></label>
           </fieldset>
           <button className="button button-dark form-button" disabled={!ready || busy}>{busy ? "Checking rooms…" : "Check availability"}</button>
-          {rooms?.length === 0 && <p className="notice" role="status">No rooms match these dates and guest count. Try a different room type or dates, or call reception.</p>}
+          {rooms?.length === 0 && <p className="notice" role="status">No rooms are available for this room type and guest count. Try another room type or call reception.</p>}
         </form>
         {rooms?.length > 0 && <form className="panel form-stack" method="post" onSubmit={continueToCheckout}>
           <div className="form-heading"><BedDouble size={23} /><h2>Choose a room</h2></div>
           <fieldset className="choice-list">
             <legend className="sr-only">Available rooms</legend>
-            {rooms.map((item, index) => (
+            {rooms.map((item) => (
               <label className="choice" key={item._id}>
                 <input type="radio" name="room" required value={item._id} checked={roomId === item._id} onChange={() => setRoomId(item._id)} />
-                <span><strong>{item.type} {rooms.filter((entry) => entry.type === item.type).length > 1 ? "· Option " + (index + 1) : ""}</strong><small>Up to {item.capacity} guests{item.demo ? " · Sample rate" : ""}</small></span>
+                <span><strong>{roomChoiceLabel(item)}</strong><small>Up to {item.capacity} guests{item.demo ? " · Sample rate" : ""}</small></span>
                 <span>{rupees(item.price)} / night</span>
               </label>
             ))}
@@ -107,7 +113,7 @@ export default function BookingForm({ initialType, guest }) {
         <h2>Your stay</h2>
         <p className="muted">Select your dates and room to see the total.</p>
         {room && <dl className="summary-lines">
-          <div><dt>Room</dt><dd>{room.type}</dd></div>
+          <div><dt>Room</dt><dd>{room.number} · {room.type}</dd></div>
           <div><dt>Nightly rate</dt><dd>{rupees(room.price)}</dd></div>
           <div><dt>Nights</dt><dd>{nights}</dd></div>
           <div className="summary-total"><dt>Estimated total</dt><dd>{rupees(room.price * nights)}</dd></div>

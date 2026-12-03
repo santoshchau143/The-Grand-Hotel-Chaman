@@ -33,7 +33,7 @@ A replica set is required because reserving a room and updating the payment reco
 - Enable automatic capture and the supported UPI and Net Banking methods in the Razorpay dashboard. Point a webhook at `https://<host>/api/payment/webhook` and subscribe to `payment.captured` and `payment.failed`. Use the same webhook secret as the application.
 - Test both methods, failure and retry, and receipt refresh before replacing test credentials with live credentials. Check the account's enabled methods and activation status before taking live payments.
 - Online checkout reserves the room for 15 minutes. The server uses the saved room rate, verifies Razorpay signatures and checks the captured amount, currency and method before confirming. A late capture can confirm only while the room is still available for the requested dates. Otherwise the dashboard flags a refund as required.
-- Counter requests stay pending until reception confirms availability. Staff can mark a confirmed counter booking paid. For paid cancellations, complete the refund in Razorpay or at reception, then use **Record completed refund** to update the booking.
+- A pending counter request or a confirmed booking removes its room number from the booking list for all dates. Staff can cancel a pending request or use **Mark room not booked** on a confirmed booking to release the room. Releasing a room preserves the booking and payment history. For paid cancellations, complete the refund in Razorpay or at reception, then use **Record completed refund** to update the booking.
 
 [Razorpay Web Standard Checkout documentation](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
 
@@ -41,7 +41,7 @@ A replica set is required because reserving a room and updating the payment reco
 
 Import the repository as a Next.js project. Configure the environment variables from `.env.example` for the deployment, using a MongoDB Atlas replica set. Seed the target database locally before opening the site to guests. Keep the bootstrap admin password in the local seeding environment only. Configure the Razorpay webhook against the final HTTPS URL. Optionally set `NEXT_PUBLIC_WHATSAPP_NUMBER` to the hotel's WhatsApp number in international format without a plus sign.
 
-Run `npm run lint` and `npm run build` before deploying. Key flows to verify are room availability for adjacent and overlapping stays, pending counter booking approval, payment status, event enquiry, and unauthorized access to the staff area.
+Run `npm run lint` and `npm run build` before deploying. Key flows to verify are unique room numbers, room availability before and after staff release, pending counter booking approval, payment status, event enquiry, and unauthorized access to the staff area.
 
 [Next.js deployment documentation](https://nextjs.org/docs/app/getting-started/deploying)
 

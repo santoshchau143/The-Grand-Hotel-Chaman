@@ -50,9 +50,11 @@ p { margin: 0; }
 .brand-mark { width: 43px; height: 43px; flex-shrink: 0; border-radius: 50%; background: #161411 url("/images/hotel-brand.jpg") 50% 1.18% / 555% auto no-repeat; }
 .brand strong { display: block; font: 400 1.42rem/1.06 var(--serif); letter-spacing: -.02em; }
 .brand small { display: block; margin-top: 5px; font-size: .71rem; letter-spacing: .14em; color: var(--gold); }
-.site-nav { display: flex; align-items: center; gap: clamp(20px, 3.2vw, 45px); }
+.site-nav { display: flex; align-items: center; gap: clamp(15px, 2vw, 28px); }
 .site-nav a { color: #e9e0d4; font-size: .94rem; font-weight: 550; padding-block: 9px; border-bottom: 1px solid transparent; }
 .site-nav a:hover, .site-nav a[aria-current="page"] { color: var(--gold); border-color: var(--gold); }
+.site-nav .nav-admin { min-height: 38px; padding: 7px 10px; border-color: #ffffff75; white-space: nowrap; }
+.site-nav .nav-admin:hover { color: var(--dark); border-color: #fff9f0; }
 .menu-toggle { display: none; background: transparent; border: 0; color: #fff9ee; min-height: 44px; min-width: 44px; }
 
 .hero { position: relative; isolation: isolate; color: #fffbf3; background: #352e24; }
@@ -216,7 +218,7 @@ td small.error-text { color: #83281b; }
   .hotel-detail { padding-inline: 12px; gap: 8px; }
   .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .menu-toggle { display: grid; place-items: center; }
   .nav-book { margin-left: auto; }
   .site-nav { position: absolute; display: none; inset: 100% 0 auto; background: var(--dark); padding: 6px 17px 18px; }

@@ -5,6 +5,7 @@ import Payment from "../models/Payment.js";
 import Enquiry from "../models/Enquiry.js";
 import { adminSession } from "./auth.js";
 import { connectDB } from "./mongodb.js";
+import { blockingBookings } from "./rooms.js";
 
 const pageSize = 30;
 
@@ -44,5 +45,9 @@ export async function staffList(name, pageValue) {
   let query = model.find().sort(name === "rooms" ? { number: 1 } : { createdAt: -1, _id: -1 })
     .skip((page - 1) * pageSize).limit(pageSize);
   if (name === "payments") query = query.populate("booking", "name status method");
-  return { rows: await query.lean(), page, last };
+  const rows = await query.lean();
+  if (name !== "rooms" || !rows.length) return { rows, page, last };
+  const booked = await Booking.distinct("room", { room: { $in: rows.map(({ _id }) => _id) }, ...blockingBookings() });
+  const bookedIds = new Set(booked.map(String));
+  return { rows: rows.map((room) => ({ ...room, booked: bookedIds.has(String(room._id)) })), page, last };
 }
