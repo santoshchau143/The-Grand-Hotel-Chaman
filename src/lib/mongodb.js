@@ -1,12 +1,17 @@
 import mongoose from "mongoose";
 
 export async function connectDB() {
-  if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI is missing.");
+  const uri = process.env.MONGODB_URI;
+  if (!uri?.trim()) {
+    console.error("MongoDB configuration error: MONGODB_URI is missing from the server environment.");
+    throw new Error("MONGODB_URI is missing.");
+  }
   const cache = globalThis.hotelMongo ??= {};
-  cache.connection ??= mongoose.connect(process.env.MONGODB_URI, {
+  cache.connection ??= mongoose.connect(uri, {
     serverSelectionTimeoutMS: 5000,
   }).catch((error) => {
     cache.connection = undefined;
+    console.error("MongoDB connection failed:", error.name);
     throw error;
   });
   return cache.connection;

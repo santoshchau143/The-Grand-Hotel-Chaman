@@ -54,8 +54,10 @@ export async function registerGuest(input) {
   await connectDB();
   await Guest.init();
   try {
-    const guest = await Guest.create({ name, email, phone: mobile, passwordHash: await bcrypt.hash(password, 12) });
-    return guestResponse(guest);
+    const guest = new Guest({ name, email, phone: mobile, passwordHash: await bcrypt.hash(password, 12) });
+    const response = await guestResponse(guest);
+    await guest.save();
+    return response;
   } catch (error) {
     if (error.code === 11000) throw new RequestError("An account already uses this email or mobile number. Sign in to continue.", 409);
     throw error;

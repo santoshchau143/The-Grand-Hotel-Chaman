@@ -16,7 +16,10 @@ export const cookieOptions = {
 
 function secret() {
   const key = process.env.JWT_SECRET ?? "";
-  if (key.length < 32) throw new Error("JWT_SECRET must contain at least 32 characters.");
+  if (key.length < 32) {
+    console.error("Session configuration error: JWT_SECRET must contain at least 32 characters.");
+    throw new Error("JWT_SECRET must contain at least 32 characters.");
+  }
   return new TextEncoder().encode(key);
 }
 
