@@ -1,8 +1,15 @@
 # The Grand Hotel Chaman
 
-A Next.js and JavaScript booking site for The Grand Hotel Chaman in Basti, Uttar Pradesh. Visitors can browse rooms and send event enquiries. Guests create an account or sign in before booking, choose Razorpay or pay at reception, and view their reservations and receipts at `/my-bookings`. Staff manage inventory, bookings, payments and enquiries from a separate dashboard.
+A Next.js and JavaScript booking site for The Grand Hotel Chaman in Basti, Uttar Pradesh. Visitors can browse rooms and services. Signed-in guests can book rooms, send service enquiries, and view or download booking receipts from `/my-bookings`. Staff manage rooms, bookings, payments and enquiries and can view registered guests from a separate dashboard.
 
 Bookings made before guest accounts were introduced remain available to staff and through their original receipt links. Bookings made while signed in appear in that guest's history.
+
+## Application flow
+
+- The home navigation has separate guest and staff sign-in links. Guests land on the home page unless they started a specific task before signing in. Signing out returns either role to the home page.
+- Guests select dates and a guest count, choose up to five available rooms with enough combined capacity, and review one total before choosing a payment method. Pay at Counter confirms the reservation immediately with payment pending. Staff record payment after collecting it at reception.
+- Next.js Route Handlers use separate JWT sessions for guest and staff operations. Mongoose stores bookings, payment records and enquiries in MongoDB. Each booking stores its receipt reference and a snapshot of the room and rate. The receipt page and HTML download use the saved data and current payment status.
+- Staff can add, edit or delete rooms, manage existing bookings, verify an online order with Razorpay, or record a call response to a service enquiry. Deleting an inventory item requires clearing current and upcoming reservations and preserves previous booking records.
 
 ## Sign in by email or mobile number
 
@@ -10,19 +17,21 @@ Guests register with an email address and a unique 10-digit Indian mobile number
 
 ## Guest password recovery
 
-New and reset guest passwords are 6 to 12 characters. Existing passwords continue to work. Guests choose **Forgot password?**, enter their email address or verified mobile number, and verify the one-time code before setting a new password. To enable SMS recovery, guests verify their mobile number under **My bookings → Account phone → SMS recovery**.
+Guests can generate one-time backup codes under **My profile → Password backup codes**. They enter their current password to generate a set. Save the codes when they appear. To reset later, use **Forgot password?** with the account email and one saved code. Generating a new set replaces the previous set.
+
+New and reset guest passwords are 6 to 12 characters. Existing passwords continue to work. Guests can verify their phone number under **My profile → Set up SMS recovery**. To reset a password by phone, open **Forgot password?**, select **SMS** if prompted, and enter the verified phone number. Enter the six-digit code to choose a new password. Email is available when configured.
 
 - For email delivery, set `RESEND_API_KEY` and `RECOVERY_EMAIL_FROM` to an authorized sender on your Resend account. [Resend send-email documentation](https://resend.com/docs/api-reference/emails/send-email)
 - For SMS delivery, set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_MESSAGING_SERVICE_SID`. Configure the service and sender for OTP delivery to Indian mobile numbers. [Twilio Messages documentation](https://www.twilio.com/docs/messaging/api/message-resource)
 
-Set these variables in `.env.local` for local testing or in the deployment environment. Configure either channel independently. Recovery codes expire after 10 minutes, with five guesses per code. Completing a reset signs out the guest's existing sessions.
+Set these variables in `.env.local` for local testing or in the deployment environment. Restart the development server or redeploy after updating them. **Forgot password?** lists email, SMS and saved backup codes. Email and SMS become selectable when their respective providers are configured. Email codes go to the account email. SMS codes go to the mobile number first verified under **My profile → Set up SMS recovery**. Codes sent by email or SMS expire after 10 minutes, with five guesses per code. Completing a reset signs out the guest's existing sessions.
 
 ## Run locally
 
 1. Install Node.js 22 or later. Use a MongoDB Atlas database or a local MongoDB replica set.
 2. Run `npm install`.
 3. Copy `.env.example` to `.env.local` and set `MONGODB_URI` and `JWT_SECRET` (at least 32 random characters). Set `ADMIN_EMAIL`, `ADMIN_PHONE` (an Indian mobile number), and `ADMIN_PASSWORD` (12–72 bytes) when creating the first staff account. Generate a local signing secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
-4. Run `npm run seed` to create indexes and the first staff account. For a local demo, use `npm run seed -- --demo-rooms` to add sample AC and Non-AC rooms. Sample inventory can accept counter requests only.
+4. Run `npm run seed` to create indexes and the first staff account. For a local demo, use `npm run seed -- --demo-rooms` to add sample AC and Non-AC rooms. Sample inventory accepts Pay at Counter only.
 5. Run `npm run dev` and open `http://localhost:3000`. Staff sign in at `/admin/login`. Add the hotel's actual room numbers, rates, capacities and photos in **Rooms** before accepting real reservations.
 
 A replica set is required because reserving a room and updating the payment record use MongoDB transactions. For a fresh local test replica set, run `mongod --replSet hoteldev --port 27028 --bind_ip localhost --dbpath <existing-empty-data-directory>`, then run `mongosh --port 27028 --eval "rs.initiate()"` once. Use `mongodb://localhost:27028/grand_hotel_chaman?replicaSet=hoteldev&directConnection=true` as your local URI.
@@ -33,16 +42,31 @@ A replica set is required because reserving a room and updating the payment reco
 - Enable automatic capture and the supported UPI and Net Banking methods in the Razorpay dashboard. Point a webhook at `https://<host>/api/payment/webhook` and subscribe to `payment.captured` and `payment.failed`. Use the same webhook secret as the application.
 - Test both methods, failure and retry, and receipt refresh before replacing test credentials with live credentials. Check the account's enabled methods and activation status before taking live payments.
 - Online checkout reserves the room for 15 minutes. The server uses the saved room rate, verifies Razorpay signatures and checks the captured amount, currency and method before confirming. A late capture can confirm only while the room is still available for the requested dates. Otherwise the dashboard flags a refund as required.
-- A pending counter request or a confirmed booking removes its room number from the booking list for all dates. Staff can cancel a pending request or use **Mark room not booked** on a confirmed booking to release the room. Releasing a room preserves the booking and payment history. For paid cancellations, complete the refund in Razorpay or at reception, then use **Record completed refund** to update the booking.
+- Confirmed bookings, outstanding legacy counter requests, and active online holds block overlapping dates. A new stay can begin on another guest's checkout date. Staff can confirm or cancel legacy counter requests and release or cancel confirmed bookings while keeping their history.
+- Guests can retry a failed online payment or choose another method in the same checkout. A late capture for a superseded attempt is flagged for refund. For paid cancellations, complete the refund in Razorpay or at reception, then use **Record completed refund** to update the booking.
 
 [Razorpay Web Standard Checkout documentation](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps)
 
 ## Deploy to Vercel
 
-Import the repository as a Next.js project. Configure the environment variables from `.env.example` for the deployment, using a MongoDB Atlas replica set. Seed the target database locally before opening the site to guests. Keep the bootstrap admin password in the local seeding environment only. Configure the Razorpay webhook against the final HTTPS URL. Optionally set `NEXT_PUBLIC_WHATSAPP_NUMBER` to the hotel's WhatsApp number in international format without a plus sign.
+Vercel detects Next.js from the project root. Use the default build and output settings. Select Node.js 24.x in the Vercel project settings to match the local runtime used for this project.
 
-Run `npm run lint` and `npm run build` before deploying. Key flows to verify are unique room numbers, room availability before and after staff release, pending counter booking approval, payment status, event enquiry, and unauthorized access to the staff area.
+1. Run `npx vercel link` from the project root and choose the Vercel project. Deploy from the CLI to upload the current workspace. For automatic deployments from GitHub, connect the repository and push the desired revision.
+2. In **Settings → Environment Variables**, set `MONGODB_URI` to a hosted MongoDB replica set connection string that includes the database name. Configure database network access for Vercel and use a user with access to that database. Set a separate `JWT_SECRET` with at least 32 random characters. Add both values to Production and use a separate database and signing secret for Preview if you plan to test there.
+3. Run `npm run seed` locally with the production `MONGODB_URI` and the initial `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD` in your terminal environment. Then sign in at `/admin/login` and add the hotel's actual rooms, rates and capacities.
+4. Use `npx vercel deploy` for a preview and `npx vercel deploy --prod` for production. Check the public home, staff sign-in, a counter booking and its receipt against the deployed app.
+5. To enable online payments, set the three Razorpay variables in [the environment example](.env.example) and point the webhook at `https://<production-host>/api/payment/webhook`. Configure the recovery variables only for the channels you use.
 
-[Next.js deployment documentation](https://nextjs.org/docs/app/getting-started/deploying)
+See the [Vercel CLI deployment guide](https://vercel.com/docs/projects/deploy-from-cli) and the [MongoDB Atlas integration guide](https://www.mongodb.com/docs/atlas/reference/partner-integrations/vercel/).
+
+## Deploy to Netlify
+
+1. Import this GitHub repository into Netlify. The root `netlify.toml` sets Node.js 24, `npm run build`, and the `.next` publish directory. Netlify's Next.js adapter handles server-rendered pages and API routes. [Next.js on Netlify](https://docs.netlify.com/build/frameworks/framework-setup-guides/nextjs/overview/)
+2. In Netlify's environment variables, set `MONGODB_URI` to a MongoDB Atlas replica set URI that includes the production database name. Configure Atlas network access for the deployment and use a database user with access to that database. Set an independent production `JWT_SECRET` with at least 32 random characters. Make both variables available to Functions in the Production deploy context. [Netlify environment variables](https://docs.netlify.com/build/environment-variables/overview/) · [MongoDB Atlas connection setup](https://www.mongodb.com/docs/atlas/driver-connection/)
+3. Before opening the site to guests, run `npm run seed` locally with the production URI and the initial `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD` in your local environment. Then add the hotel's actual room inventory in the admin portal. [Environment variable names](.env.example)
+4. For online payments, set the Razorpay variables in Netlify and configure the webhook at `https://<your-netlify-domain>/api/payment/webhook`. Add the optional recovery settings and `NEXT_PUBLIC_WHATSAPP_NUMBER` if you need those features. Make the WhatsApp number available to Builds.
+
+Run `npm run lint` and `npm run build` before deploying. Verify availability for overlapping and back-to-back stays, counter confirmations, online payment status if enabled, receipt access, enquiry submission and responses, staff notifications, and access to the staff area.
 
 The site uses the hotel photographs supplied with the project. Verify the room-type photo assignments, WhatsApp number and inventory before going live.
+"# grand-hotel-chaman" 
